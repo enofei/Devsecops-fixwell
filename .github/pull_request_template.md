@@ -8,7 +8,7 @@
      Briefly describe the purpose and link to the ticket it addresses. -->
 
 ## Checklist
-- [ ] **Codeowner review**: Ensure you (or the assigned code owner) have reviewed the PR. minimum 1 review required.
+- [ ] **Codeowner review**: Ensure you (or the assigned code owner) have reviewed the PR. minimum 1 review required (CODEOWNERS @enofei, @adebisidammyy-sketch).
 - [ ] **Signed commits**: All commits are signed (GPG) and reference the ticket ID.
 - [ ] **CI pipeline**: All CI checks (lint, plan, security scans) must pass.
 - [ ] **30‑minute break‑it test**: A teammate has performed a break‑it test within the allotted time.
