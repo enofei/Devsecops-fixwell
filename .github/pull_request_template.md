@@ -8,7 +8,7 @@
      Briefly describe the purpose and link to the ticket it addresses. -->
 
 ## Checklist
-- [ ] **Codeowner review**: Ensure the appropriate owners have reviewed the PR.
+- [ ] **Codeowner review**: Ensure you (or the assigned code owner) have reviewed the PR. minimum 1 review required.
 - [ ] **Signed commits**: All commits are signed (GPG) and reference the ticket ID.
 - [ ] **CI pipeline**: All CI checks (lint, plan, security scans) must pass.
 - [ ] **30‑minute break‑it test**: A teammate has performed a break‑it test within the allotted time.
@@ -18,7 +18,7 @@
 - [ ] Verify that the PR follows the **DevSecOps workflow** (3‑line plan, branch naming, small commits).
 - [ ] Confirm that the **security scans** (Gitleaks, Semgrep, Trivy, Checkov) have no new findings.
 - [ ] Verify that the **PR description** includes a clear description of the change and the associated ticket.
-- [ ] Verify that the **CODEOWNERS** file is up‑to‑date and that the appropriate owners have reviewed.
+- [ ] Verify that the **CODEOWNERS** file is up‑to‑date and that 1 reviewer (code owner) has approved.
 
 ## Checklist for PR Author
 - [ ] Run `terraform fmt` and `terraform validate` locally.
