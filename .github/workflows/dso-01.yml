@@ -1,0 +1,140 @@
+name: Terraform Security CI
+
+on:
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read
+
+jobs:
+  lint-and-plan:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Set up Terraform 1.15.8
+        uses: hashicorp/setup-terraform@633666f66e0061ca3b725c73b2ec20cd13a8fdd1 # v2.0.3
+        with:
+          terraform_version: 1.15.8
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        id: plan
+        env:
+          TF_VAR_region: us-east-1
+        run: |
+          terraform plan -input=false -out=tfplan
+          echo "plan_file=tfplan" >> $GITHUB_OUTPUT
+
+      - name: Upload plan artifact (7-day retention)
+        uses: actions/upload-artifact@89ef406dd8d7e03cfd12d9e0a4a378f454709029 # v4.3.5
+        with:
+          name: tfplan
+          path: tfplan
+          retention-days: 7
+
+      - name: Upload Terraform plan SARIF
+        uses: github/codeql-action/upload-sarif@f7f84a3f1102f8ec9c761fcfa7737bce705ef713 # v2.1.13
+        with:
+          sarif_file: tfplan.sarif
+          category: "terraform-plan"
+
+  security-scans:
+    needs: lint-and-plan
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Download Terraform plan artifact
+        uses: actions/download-artifact@89ef406dd8d7e03cfd12d9e0a4a378f454709029 # v4.3.5
+        with:
+          name: tfplan
+          path: .
+
+      - name: Install Gitleaks 8.30.1
+        run: |
+          curl -sSfL https://github.com/zricethezav/gitleaks/releases/download/v8.30.1/gitleaks_${GITHUB_OS}_amd64.tar.gz -o gitleaks.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz -C $HOME/.local/bin
+          chmod +x $HOME/.local/bin/gitleaks
+
+      - name: Run Gitleaks
+        run: |
+          $HOME/.local/bin/gitleaks detect --source=. --redact --sarif --sarif-file-output gitleaks.sarif
+
+      - name: Upload Gitleaks SARIF
+        uses: github/codeql-action/upload-sarif@f7f84a3f1102f8ec9c761fcfa7737bce705ef713 # v2.1.13
+        with:
+          sarif_file: gitleaks.sarif
+          category: "gitleaks"
+
+      - name: Install Checkov 3.4.14
+        run: |
+          pip install --quiet --upgrade pip
+          pip install --quiet checkov==3.4.14
+          curl -sSfL https://github.com/bridgecrewio/checkov/archive/refs/tags/v3.4.14.tar.gz -o checkov.tar.gz
+          echo "e03636b  checkov.tar.gz" | sha256sum -c -
+
+      - name: Run Checkov
+        run: |
+          checkov -d . --framework terraform --sarif --sarif-file-output checkov.sarif
+
+      - name: Upload Checkov SARIF
+        uses: github/codeql-action/upload-sarif@f7f84a3f1102f8ec9c761fcfa7737bce705ef713 # v2.1.13
+        with:
+          sarif_file: checkov.sarif
+          category: "checkov"
+
+      - name: Install Semgrep 1.146.0
+        run: |
+          pip install --quiet --upgrade pip
+          pip install --quiet semgrep==1.146.0
+          curl -sSfL https://github.com/semgrep/semgrep/archive/refs/tags/v1.146.0.tar.gz -o semgrep.tar.gz
+          echo "079e05d  semgrep.tar.gz" | sha256sum -c -
+
+      - name: Run Semgrep
+        run: |
+          semgrep --config=semgrep.yaml --sarif --sarif-file-output semgrep.sarif
+
+      - name: Upload Semgrep SARIF
+        uses: github/codeql-action/upload-sarif@f7f84a3f1102f8ec9c761fcfa7737bce705ef713 # v2.1.13
+        with:
+          sarif_file: semgrep.sarif
+          category: "semgrep"
+
+      - name: Install Trivy 0.68.2
+        run: |
+          curl -sSfL https://github.com/aquasecurity/trivy/releases/download/v0.68.2/trivy_0.68.2_linux_amd64.tar.gz -o trivy.tar.gz
+          echo "0c40a8d4b9b943f1b679a20f8ba3cb61c94831de  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz -C /tmp
+          mv /tmp/trivy /usr/local/bin/trivy
+          chmod +x /usr/local/bin/trivy
+
+      - name: Run Trivy
+        run: |
+          trivy fs . --sarif --sarif-file-output trivy.sarif
+
+      - name: Upload Trivy SARIF
+        uses: github/codeql-action/upload-sarif@f7f84a3f1102f8ec9c761fcfa7737bce705ef713 # v2.1.13
+        with:
+          sarif_file: trivy.sarif
+          category: "trivy"

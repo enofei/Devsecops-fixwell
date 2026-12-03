@@ -4,7 +4,8 @@
 -->
 
 ## Description
-<!-- Briefly describe the purpose of this PR and link to the ticket it addresses. -->
+<!-- This PR addresses DSO-01 and will trigger the "Terraform Security CI" workflow.
+     Briefly describe the purpose and link to the ticket it addresses. -->
 
 ## Checklist
 - [ ] **Codeowner review**: Ensure the appropriate owners have reviewed the PR.
@@ -25,6 +26,7 @@
 - [ ] Run local security scans (`gitleaks`, `checkov`, `semgrep`, `trivy`) and ensure they pass.
 - [ ] Ensure the PR title follows the pattern `dso-01-<short‑description>`.
 - [ ] Tag the PR with the ticket ID (e.g., `Closes DSO-01`).
+- [ ] Verify the `Terraform Security CI` workflow runs successfully (check the "Checks" tab).
 
 <!-- If you are adding new files, list them below (use checkboxes). -->
 <!-- - [ ] New file: path/to/file.md -->
