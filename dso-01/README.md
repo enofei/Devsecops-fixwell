@@ -37,4 +37,4 @@ This ticket implements the **DevSecOps (DSO) repository standards** required for
 ---  
 
 *Last updated: 2025‑09‑27*  
-*Owner: @enofe (Enofe)*
+*Owner: @enofei (Enofe)*
