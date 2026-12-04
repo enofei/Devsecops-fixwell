@@ -24,8 +24,8 @@ This repository contains the infrastructure‑as‑code, CI/CD pipelines, and do
 ## Setup & Local Development
 ```bash
 # 1️⃣ Clone the repo
-git clone https://github.com/Sentinel-fixwell/Devsecops-handbook.git
-cd Devsecops-handbook
+git clone https://github.com/Sentinel-fixwell/Devsecops-fixwell.git
+cd Devsecops-fixwell
 
 # 2️⃣ Create a feature branch for DSO‑01
 git checkout -b dso-01-fixwell-devsecops
