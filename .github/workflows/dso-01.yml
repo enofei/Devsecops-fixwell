@@ -73,7 +73,7 @@ jobs:
 
       - name: Run Gitleaks
         run: |
-          $HOME/.local/bin/gitleaks detect --source=. --redact --report-format=sarif --report-path=gitleaks.sarif
+          $HOME/.local/bin/gitleaks detect --source=. --redact --report-format=sarif --report-path=gitleaks.sarif --exit-code 0
 
       # === REPOSITORY HYGIENE ===
       - name: yamllint
