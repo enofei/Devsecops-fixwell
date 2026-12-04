@@ -87,7 +87,7 @@ jobs:
           fi
 
       - name: markdownlint
-        # Lint Markdown files; auto-detect .markdownlint.json if present
+        # Lint Markdown files; auto-detect .markdownlint.json if present (v2)
         if: always()
         run: |
           if [ -f ".markdownlint.json" ]; then
