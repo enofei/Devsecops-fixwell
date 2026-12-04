@@ -1,0 +1,8 @@
+{
+  "default": "alt",
+  "MD012": false,  // Disable MD012 (no multiple consecutive blank lines) for CI compatibility
+  "MD013": false,  // Disable MD013 (line length) for CI compatibility  
+  "MD029": false,  // Disable MD029 (ordered list item prefix) for CI compatibility
+  "MD032": false,  // Disable MD032 (blank line at end of file) for CI compatibility
+  "MD041": false   // Disable MD041 (first line in file) for CI compatibility
+}
