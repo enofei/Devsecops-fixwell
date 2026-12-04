@@ -15,7 +15,7 @@ jobs:
   all-scans:
     runs-on: ubuntu-24.04
     steps:
-      # === TERRFORM & GITLEAKS ===
+      # === TERRFORM & GITLEAKS (conditional: only if .tf files exist) ===
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,17 +27,41 @@ jobs:
         with:
           terraform_version: 1.9.0
 
-      - name: Terraform fmt check
-        run: terraform fmt -check -recursive
+      - name: Terraform fmt check (skip if no .tf files)
+        if: always()
+        run: |
+          if ls *.tf 1>/dev/null 2>&1; then
+            terraform fmt -check -recursive
+          else
+            echo "::notice::No .tf files found - skipping Terraform fmt check (docs-only repo)"
+          fi
 
-      - name: Terraform init
-        run: terraform init -input=false
+      - name: Terraform init (skip if no .tf files)
+        if: always()
+        run: |
+          if ls *.tf 1>/dev/null 2>&1; then
+            terraform init -input=false
+          else
+            echo "::notice::No .tf files found - skipping Terraform init (docs-only repo)"
+          fi
 
-      - name: Terraform validate
-        run: terraform validate
+      - name: Terraform validate (skip if no .tf files)
+        if: always()
+        run: |
+          if ls *.tf 1>/dev/null 2>&1; then
+            terraform validate
+          else
+            echo "::notice::No .tf files found - skipping Terraform validate (docs-only repo)"
+          fi
 
-      - name: Terraform plan
-        run: terraform plan -input=false -out=tfplan
+      - name: Terraform plan (skip if no .tf files)
+        if: always()
+        run: |
+          if ls *.tf 1>/dev/null 2>&1; then
+            terraform plan -input=false -out=tfplan
+          else
+            echo "::notice::No .tf files found - skipping Terraform plan (docs-only repo)"
+          fi
 
       - name: Install Gitleaks 8.30.1
         run: |
