@@ -23,7 +23,7 @@ jobs:
           ref: main
 
       - name: Initialize CodeQL
-        uses: github/codeql-action@v4
+        uses: github/codeql-action@v3
         with:
           languages: terraform, python, javascript
 
