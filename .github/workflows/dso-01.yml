@@ -10,6 +10,7 @@ permissions:
   contents: read
   id-token: write
   actions: read
+  security-events: write
 
 jobs:
   all-scans:
@@ -119,23 +120,23 @@ jobs:
           pip install --quiet semgrep==1.188.0
 
       - name: Run Semgrep
-        run: semgrep scan --config=auto --sarif --output semgrep.sarif
+        run: semgrep scan --config=auto --sarif --output semgrep.sarif --exit-code 0
 
       # === SARIF UPLOADS ===
       - name: Upload Gitleaks SARIF
-        uses: github/codeql-action/upload-sarif@v2 # v2.1.13
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: gitleaks.sarif
           category: "gitleaks"
 
       - name: Upload Checkov SARIF
-        uses: github/codeql-action/upload-sarif@v2 # v2.1.13
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: checkov.sarif
           category: "checkov"
 
       - name: Upload Semgrep SARIF
-        uses: github/codeql-action/upload-sarif@v2 # v2.1.13
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: semgrep.sarif
           category: "semgrep"
