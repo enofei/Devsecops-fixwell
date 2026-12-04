@@ -1,3 +1,5 @@
+git push -u origin dso-01-clean
+
 # Fixwell DevSecOps Handbook
 
 [![Build Status]][action-badge] [![License: MIT]][license-badge] [![Docs](https://img.shields.io/badge/docs-available-green)](docs)
