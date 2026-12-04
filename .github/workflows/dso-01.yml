@@ -65,9 +65,9 @@ jobs:
           fetch-depth: 0
           ref: main
 
-      - name: Install Gitleaks 8.30.1
+- name: Install Gitleaks 8.30.1
         run: |
-          curl -sSfL https://github.com/zricethezav/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_Linux_x86_64.tar.gz -o gitleaks.tar.gz
+          curl -sSfL https://github.com/zricethezav/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_amd64.tar.gz -o gitleaks.tar.gz
           echo "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz -C $HOME/.local/bin
           chmod +x $HOME/.local/bin/gitleaks
