@@ -102,7 +102,7 @@ jobs:
           tar -xzf trufflehog.tar.gz -C /usr/local/bin
 
       - name: Run TruffleHog
-        run: trufflehog git --only-verified .
+        run: trufflehog git file://${{ github.workspace }} --only-verified
 
       # === SUPPLY CHAIN ===
       - name: Checkov scan
