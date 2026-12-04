@@ -23,15 +23,15 @@ jobs:
           ref: main
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v2
+        uses: github/codeql-action/init@e274593ecfcbcdc39c8f034978d84614cebcb71d
         with:
           languages: terraform, python, javascript
 
-      - name: Install Semgrep 1.146.0
+      - name: Install Semgrep 1.188.0
         run: |
           pip install --quiet --upgrade pip
-          pip install --quiet semgrep==1.146.0
-          curl -sSfL https://github.com/semgrep/semgrep/archive/refs/tags/v1.146.0.tar.gz -o semgrep.tar.gz
+          pip install --quiet semgrep==1.188.0
+          curl -sSfL https://github.com/semgrep/semgrep/releases/download/v1.188.0/semgrep_1.188.0_Linux-x86_64.tar.gz -o semgrep.tar.gz
           echo "079e05d  semgrep.tar.gz" | sha256sum -c -
 
       - name: Run Semgrep
@@ -45,4 +45,4 @@ jobs:
           category: "semgrep"
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v2
+        uses: github/codeql-action/analyze@e274593ecfcbcdc39c8f034978d84614cebcb71d

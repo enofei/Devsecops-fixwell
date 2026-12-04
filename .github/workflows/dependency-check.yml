@@ -42,9 +42,9 @@ jobs:
         run: |
           /opt/dependency-check/bin/dependency-check.sh --scan . --format JSON --out dependency-check-report.json
 
-      - name: Install Trivy Image
+      - name: Install Trivy Image 0.77.0
         run: |
-          curl -sSfL https://github.com/aquasecurity/trivy/releases/download/v0.68.2/trivy_0.68.2_linux_amd64.tar.gz -o trivy.tar.gz
+          curl -sSfL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-x86_64.tar.gz -o trivy.tar.gz
           echo "0c40a8d4b9b943f1b679a20f8ba3cb61c94831de  trivy.tar.gz" | sha256sum -c -
           tar -xzf trivy.tar.gz -C /tmp
           mv /tmp/trivy /usr/local/bin/trivy

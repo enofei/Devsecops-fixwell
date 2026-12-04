@@ -17,7 +17,7 @@ jobs:
           ref: main
 
       - name: Run Trivy FS scan
-        uses: aquasecurity/trivy-action@v0.12.1
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8
         with:
           scan-type: 'fs'
           format: 'sarif'
@@ -51,7 +51,8 @@ jobs:
 
       - name: Install TruffleHog
         run: |
-          curl -sSfL https://github.com/trufflesecurity/trufflehog/releases/download/v3.67.0/trufflehog_3.67.0_linux_amd64.tar.gz -o trufflehog.tar.gz
+          curl -sSfL https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_linux_amd64.tar.gz -o trufflehog.tar.gz
+          echo "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69  trufflehog.tar.gz" | sha256sum -c -
           tar -xzf trufflehog.tar.gz -C /usr/local/bin
 
       - name: Run TruffleHog

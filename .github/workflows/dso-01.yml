@@ -21,10 +21,10 @@ jobs:
           fetch-depth: 0
           ref: main
 
-      - name: Set up Terraform 1.15.8
-        uses: hashicorp/setup-terraform@633666f66e0061ca3b725c73b2ec20cd13a8fdd1 # v2.0.3
+      - name: Set up Terraform 1.9.0
+        uses: hashicorp/setup-terraform@633666f66e0061ca3b725c73b2ec20cd13a8fdd1
         with:
-          terraform_version: 1.15.8
+          terraform_version: 1.9.0
 
       - name: Terraform fmt check
         run: terraform fmt -check -recursive
