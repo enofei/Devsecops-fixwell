@@ -23,9 +23,9 @@ jobs:
           ref: main
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@e274593ecfcbcdc39c8f034978d84614cebcb71d
+        uses: github/codeql-action@v4
         with:
-          languages: terraform, python, javascript
+          autobuild: true
 
       - name: Install Semgrep 1.188.0
         run: |
