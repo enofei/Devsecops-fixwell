@@ -1,7 +1,6 @@
 # DSO-01: GitHub Org Repo Rules & CODEOWNERS
 ## Overview
 This ticket implements the **DevSecOps (DSO) repository standards** required for the Fixwell project. It focuses on:
-
 - Defining organization‑level repository rules (branch protection, required reviews, signed commits, etc.).
 - Creating and maintaining a `CODEOWNERS` file that maps owners to directories.
 - Updating the PR template and CI workflows to enforce these standards.
@@ -38,8 +37,6 @@ This ticket implements the **DevSecOps (DSO) repository standards** required for
 - The PR template should reference the ticket (e.g., `Closes #DSO-01`) to automatically close the ticket when merged.
 - `Handbook.md` replaces `README.md` as the primary documentation file.
 - `docs/*.md` files are gitignored and not tracked in the repository.
-
----  
 
 *Last updated: 2025‑09‑27*  
 *Owner: @enofei (Enofe)*
