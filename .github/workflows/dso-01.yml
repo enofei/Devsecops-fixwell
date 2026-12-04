@@ -120,7 +120,7 @@ jobs:
           pip install --quiet semgrep==1.188.0
 
       - name: Run Semgrep
-        run: semgrep scan --config=auto --sarif --output semgrep.sarif --exit-code 0
+        run: semgrep scan --config=auto --sarif --output semgrep.sarif
 
       # === SARIF UPLOADS ===
       - name: Upload Gitleaks SARIF
