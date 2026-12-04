@@ -124,19 +124,19 @@ jobs:
 
       # === SARIF UPLOADS ===
       - name: Upload Gitleaks SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6
         with:
           sarif_file: gitleaks.sarif
           category: "gitleaks"
 
       - name: Upload Checkov SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6
         with:
           sarif_file: checkov.sarif
           category: "checkov"
 
       - name: Upload Semgrep SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6
         with:
           sarif_file: semgrep.sarif
           category: "semgrep"
