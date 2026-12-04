@@ -1,4 +1,4 @@
-name: DSO-01 CI – Infrastructure Foundation
+name: DSO-01 CI – All Scans
 
 on:
   push:
@@ -12,9 +12,10 @@ permissions:
   actions: read
 
 jobs:
-  lint-and-plan:
+  all-scans:
     runs-on: ubuntu-24.04
     steps:
+      # === TERRFORM & GITLEAKS ===
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,36 +37,9 @@ jobs:
         run: terraform validate
 
       - name: Terraform plan
-        id: plan
-        env:
-          TF_VAR_region: us-east-1
-        run: |
-          terraform plan -input=false -out=tfplan
-          echo "plan_file=tfplan" >> $GITHUB_OUTPUT
+        run: terraform plan -input=false -out=tfplan
 
-      - name: Upload plan artifact (7-day retention)
-        uses: actions/upload-artifact@v4
-        with:
-          name: tfplan
-          path: tfplan
-          retention-days: 7
-
-      - name: Upload Terraform plan SARIF
-        uses: github/codeql-action/upload-sarif@v2 # v2.1.13
-        with:
-          sarif_file: tfplan.sarif
-          category: "terraform-plan"
-
-  gitleaks:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          ref: main
-
-- name: Install Gitleaks 8.30.1
+      - name: Install Gitleaks 8.30.1
         run: |
           curl -sSfL https://github.com/zricethezav/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_amd64.tar.gz -o gitleaks.tar.gz
           echo "0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5  gitleaks.tar.gz" | sha256sum -c -
@@ -76,8 +50,50 @@ jobs:
         run: |
           $HOME/.local/bin/gitleaks detect --source=. --redact --sarif --sarif-file-output gitleaks.sarif
 
+      # === REPOSITORY HYGIENE ===
+      - name: yamllint
+        run: yamllint .github/workflows/
+
+      - name: markdownlint
+        run: markdownlint '**/*.md'
+
+      - name: Install TruffleHog 3.100.1
+        run: |
+          curl -sSfL https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_linux_amd64.tar.gz -o trufflehog.tar.gz
+          echo "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69  trufflehog.tar.gz" | sha256sum -c -
+          tar -xzf trufflehog.tar.gz -C /usr/local/bin
+
+      - name: Run TruffleHog
+        run: trufflehog git --only-verified .
+
+      # === SUPPLY CHAIN ===
+      - name: Checkov scan
+        run: checkov -d . --framework terraform --sarif --sarif-file-output checkov.sarif
+
+      # === APPLICATION SAST ===
+      - name: Install Semgrep 1.188.0
+        run: |
+          pip install --quiet --upgrade pip
+          pip install --quiet semgrep==1.188.0
+
+      - name: Run Semgrep
+        run: semgrep --config=semgrep.yaml --sarif --sarif-file-output semgrep.sarif
+
+      # === SARIF UPLOADS ===
       - name: Upload Gitleaks SARIF
         uses: github/codeql-action/upload-sarif@v2 # v2.1.13
         with:
           sarif_file: gitleaks.sarif
           category: "gitleaks"
+
+      - name: Upload Checkov SARIF
+        uses: github/codeql-action/upload-sarif@v2 # v2.1.13
+        with:
+          sarif_file: checkov.sarif
+          category: "checkov"
+
+      - name: Upload Semgrep SARIF
+        uses: github/codeql-action/upload-sarif@v2 # v2.1.13
+        with:
+          sarif_file: semgrep.sarif
+          category: "semgrep"
