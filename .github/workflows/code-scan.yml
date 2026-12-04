@@ -22,10 +22,10 @@ jobs:
           fetch-depth: 0
           ref: main
 
-      - name: Initialize CodeQL
+- name: Initialize CodeQL
         uses: github/codeql-action@v3
         with:
-          languages: terraform, python, javascript
+          autobuild: true
 
       - name: Install Semgrep 1.188.0
         run: |
