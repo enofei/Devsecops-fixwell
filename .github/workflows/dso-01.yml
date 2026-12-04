@@ -87,9 +87,14 @@ jobs:
           fi
 
       - name: markdownlint
-        # Lint Markdown files; install markdownlint-cli via npx and load .markdownlint.json config (verified CI)
+        # Lint Markdown files; auto-detect .markdownlint.json if present
         if: always()
-        run: npx --yes markdownlint-cli --config .markdownlint.json '**/*.md'
+        run: |
+          if [ -f ".markdownlint.json" ]; then
+            npx --yes markdownlint-cli --config .markdownlint.json '**/*.md'
+          else
+            npx --yes markdownlint-cli '**/*.md'
+          fi
 
       - name: Install TruffleHog 3.100.1
         run: |
