@@ -8,7 +8,7 @@ on:
 
 jobs:
   self-scans:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -18,7 +18,7 @@ jobs:
 
       - name: Install Trivy 0.68.2
         run: |
-          curl -sSfL https://github.com/aquasecurity/trivy/releases/download/v0.68.2/trivy_0.68.2_linux_amd64.tar.gz -o trivy.tar.gz
+          curl -sSfL https://github.com/aquasecurity/trivy/releases/download/v0.68.2/trivy_0.68.2_Linux-x86_64.tar.gz -o trivy.tar.gz
           echo "0c40a8d4b9b943f1b679a20f8ba3cb61c94831de  trivy.tar.gz" | sha256sum -c -
           tar -xzf trivy.tar.gz -C /tmp
           mv /tmp/trivy /usr/local/bin/trivy
