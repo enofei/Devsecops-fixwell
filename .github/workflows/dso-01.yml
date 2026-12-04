@@ -105,7 +105,11 @@ jobs:
         run: trufflehog git file://${{ github.workspace }} --only-verified
 
       # === SUPPLY CHAIN ===
+      - name: Install Checkov 3.2.38
+        run: pip install --quiet checkov==3.2.38
+
       - name: Checkov scan
+        if: always()
         run: checkov -d . --framework terraform --sarif --sarif-file-output checkov.sarif
 
       # === APPLICATION SAST ===
