@@ -1,4 +1,4 @@
-name: DSO-01 CI – Lint & Plan
+name: DSO-01 CI – Infrastructure Foundation
 
 on:
   pull_request:

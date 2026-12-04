@@ -1,0 +1,63 @@
+name: Self Scan – Repository Hygiene
+
+on:
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read
+
+jobs:
+  self-scans:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Install Trivy 0.68.2
+        run: |
+          curl -sSfL https://github.com/aquasecurity/trivy/releases/download/v0.68.2/trivy_0.68.2_linux_amd64.tar.gz -o trivy.tar.gz
+          echo "0c40a8d4b9b943f1b679a20f8ba3cb61c94831de  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz -C /tmp
+          mv /tmp/trivy /usr/local/bin/trivy
+          chmod +x /usr/local/bin/trivy
+
+      - name: Run Trivy FS
+        run: |
+          trivy fs . --sarif --sarif-file-output trivy.sarif
+
+      - name: Upload Trivy SARIF
+        uses: github/codeql-action/upload-sarif@f7f84a3f1102f8ec9c761fcfa7737bce705ef713 # v2.1.13
+        with:
+          sarif_file: trivy.sarif
+          category: "trivy-fs"
+
+      - name: Install yamllint
+        run: |
+          pip install --quiet yamllint
+
+      - name: Run YAML Lint
+        run: |
+          yamllint .github/workflows/
+
+      - name: Install markdownlint
+        run: |
+          npm install -g markdownlint-cli
+
+      - name: Run Markdown Lint
+        run: |
+          markdownlint '**/*.md'
+
+      - name: Install TruffleHog
+        run: |
+          curl -sSfL https://github.com/trufflesecurity/trufflehog/releases/download/v3.67.0/trufflehog_3.67.0_linux_amd64.tar.gz -o trufflehog.tar.gz
+          tar -xzf trufflehog.tar.gz -C /usr/local/bin
+
+      - name: Run TruffleHog
+        run: |
+          trufflehog git --only-verified .
