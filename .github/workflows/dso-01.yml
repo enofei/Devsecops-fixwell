@@ -87,7 +87,7 @@ jobs:
           fi
 
       - name: markdownlint
-        # Lint Markdown files; install markdownlint-cli via npx and load .markdownlint.json config
+        # Lint Markdown files; install markdownlint-cli via npx and load .markdownlint.json config (verified CI)
         if: always()
         run: npx --yes markdownlint-cli --config .markdownlint.json '**/*.md'
 
