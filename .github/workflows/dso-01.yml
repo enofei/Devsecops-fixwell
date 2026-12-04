@@ -77,7 +77,14 @@ jobs:
 
       # === REPOSITORY HYGIENE ===
       - name: yamllint
-        run: yamllint .github/workflows/
+        # Lint YAML workflow files; skip if directory unexpectedly absent
+        if: always()
+        run: |
+          if [ -d ".github/workflows" ]; then
+            yamllint .github/workflows/
+          else
+            echo "::notice::No .github/workflows directory found - skipping yamllint (unexpected)"
+          fi
 
       - name: markdownlint
         run: markdownlint '**/*.md'
