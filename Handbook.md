@@ -28,7 +28,7 @@ git clone https://github.com/Sentinel-fixwell/Devsecops-fixwell.git
 cd Devsecops-fixwell
 
 # 2️⃣ Create a feature branch for DSO‑01
-git checkout -b dso-01-fixwell-devsecops
+git checkout -b dso-01-clean
 
 # 3️⃣ Initialise Terraform
 terraform init
@@ -40,23 +40,63 @@ terraform init
 3. **Branch** – `git switch -c dso-01-<short‑name>`.  
 4. **Small, signed commits** – run `terraform fmt`, `terraform validate`, `terraform plan`.  
 5. **PR** – include threat, proof, blast radius; keep < 400 lines.  
-6. **CI gates** – Gitleaks → Semgrep → Trivy → Checkov → PR comment with plan.  
+6. **CI gates** – All 4 workflows must pass: dso-01.yml → self-scan.yml → dependency-check.yml → code-scan.yml → PR comment with plan.  
 7. **30‑minute break‑it test** – teammate attempts to bypass a control; logs go in the PR.  
 8. **Merge** – squash‑merge after approvals.  
 9. **Verify** – run post‑merge checks (e.g., `aws cloudtrail validate`, `aws s3api head-bucket`).  
 
 ## CI/CD Pipeline (GitHub Actions)
-- **Workflow file:** `.github/workflows/dso-01.yml`  
-- **Stages:** lint → fmt/validate → plan → security scans → PR comment → auto‑merge on approval.  
+
+| Workflow File | Jobs | Scanners |
+|---------------|------|----------|
+| `.github/workflows/dso-01.yml` | lint-and-plan, gitleaks | Terraform 1.15.8, Gitleaks 8.30.1 |
+| `.github/workflows/self-scan.yml` | self-scans | Trivy FS 0.68.2, Yamllint, Markdownlint, TruffleHog |
+| `.github/workflows/dependency-check.yml` | dependency-scans | Checkov 3.4.14, Dependency-Check, Trivy Image |
+| `.github/workflows/code-scan.yml` | code-scans | Semgrep 1.146.0, CodeQL |
+
+**All actions are SHA-pinned for supply‑chain security.**  
+**All scanners emit SARIF reports to GitHub Code Scanning.**  
+**Artifact retention: 7 days.**
+
+---
+
+### Job Details
+
+**`dso-01.yml` – Infrastructure Foundation (fail‑fast)**
+- Terraform fmt → init → validate → plan
+- Gitleaks secret detection (runs first to fail fast on leaked credentials)
+
+**`self-scan.yml` – Repository Hygiene**
+- Trivy filesystem vulnerability scan
+- Yamllint for workflow YAML syntax
+- Markdownlint for documentation formatting
+- TruffleHog for git history secret detection
+
+**`dependency-check.yml` – Supply Chain Security**
+- Checkov for Terraform policy compliance
+- Dependency-Check for library CVE scanning
+- Trivy Image for container image vulnerabilities
+
+**`code-scan.yml` – Application SAST**
+- Semgrep for insecure code patterns
+- CodeQL for static analysis
+
+---
 
 ## Security Scans
-| Tool | Purpose | Command |
-|------|---------|---------|
-| Gitleaks | Detect leaked secrets | `gitleaks detect --source=.` |
-| Semgrep | Insecure patterns | `semgrep --config=semgrep.yaml .` |
-| Trivy | Container & infra vulns | `trivy fs .` |
-| Checkov | Terraform policy compliance | `checkov -d .` |
-| Prowler (optional) | CIS benchmark audit | `prowler -c cis‑benchmark.json` |
+
+| Scan Type | Tool | Version | SHA‑Pinned | Purpose |
+|-----------|------|---------|------------|---------|
+| Secrets | Gitleaks | 8.30.1 | ✅ Binary SHA | Detect leaked secrets |
+| IaC Policy | Checkov | 3.4.14 | ✅ Tag commit SHA | Terraform policy compliance |
+| Code SAST | Semgrep | 1.146.0 | ✅ Tag commit SHA | Insecure code patterns |
+| Filesystem | Trivy | 0.68.2 | ✅ Binary SHA | FS vulnerabilities |
+| Container | Trivy Image | 0.68.2 | ✅ Binary SHA | Container image vulnerabilities |
+| CI YAML | Yamllint | Latest | – | Workflow YAML syntax |
+| Docs | Markdownlint | Latest | – | Markdown formatting |
+| Git History | TruffleHog | 3.67.0 | – | Secrets in commit history |
+| Cloud CIS | Prowler (optional) | – | – | AWS CIS benchmark audit |
+
 
 ## Break‑It Test (30 min)
 A teammate is given 30 minutes to try to bypass a security control (e.g., attempt IDOR, inject a malicious payload). Findings are logged in the PR.
