@@ -1,13 +1,10 @@
 name: Dependency Check – Supply Chain Security
 
 on:
+  push:
+    branches: [ dso-01-clean ]
   pull_request:
     branches: [ main ]
-
-permissions:
-  contents: read
-  id-token: write
-  actions: read
 
 jobs:
   dependency-scans:
@@ -31,7 +28,7 @@ jobs:
           checkov -d . --framework terraform --sarif --sarif-file-output checkov.sarif
 
       - name: Upload Checkov SARIF
-        uses: github/codeql-action/upload-sarif@f7f84a3f1102f8ec9c761fcfa7737bce705ef713 # v2.1.13
+        uses: github/codeql-action/upload-sarif@v2 # v2.1.13
         with:
           sarif_file: checkov.sarif
           category: "checkov"
