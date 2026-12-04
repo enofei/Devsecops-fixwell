@@ -1,5 +1,4 @@
 # DSO-01: GitHub Org Repo Rules & CODEOWNERS
-
 ## Overview
 This ticket implements the **DevSecOps (DSO) repository standards** required for the Fixwell project. It focuses on:
 
