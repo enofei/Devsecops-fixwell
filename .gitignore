@@ -1,2 +1,7 @@
 # Tracking files for project
 docs/*.md
+
+# Removed files
+hello.py
+index.js
+pr-body.md
