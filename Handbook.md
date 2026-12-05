@@ -1,25 +1,23 @@
-git push -u origin dso-01-clean
-
 # Fixwell DevSecOps Handbook
 
 [![Build Status]][action-badge] [![License: MIT]][license-badge] [![Docs](https://img.shields.io/badge/docs-available-green)](docs)
 
 ## Purpose
-This repository contains the infrastructure‑as‑code, CI/CD pipelines, and documentation that enforce the DevSecOps standards for the Fixwell project. It is the home of **DSO‑01** (GitHub organization repo rules) and related tickets.
+This repository contains the infrastructure-as-code, CI/CD pipelines, and documentation that enforce the DevSecOps standards for the Fixwell project. It is the home of **DSO-01** (GitHub organization repo rules), **DSO-02** (OIDC AWS Authentication), and related tickets.
 
 ## Scope
-- **In‑scope:** DSO‑01, DSO‑03, DSO‑04, related Terraform modules, GitHub Actions, security scanning tools.
-- **Out‑of‑scope:** Application code (APP track), end‑user UI, marketing assets.
+- **In-scope:** DSO-01, DSO-02, DSO-03, DSO-04, related Terraform modules, GitHub Actions, security scanning tools.
+- **Out-of-scope:** Application code (APP track), end-user UI, marketing assets.
 
 ## Architecture Diagram
-![High‑level architecture](docs/architecture.png)
+![High-level architecture](docs/architecture.png)
 
 ## Prerequisites
 - AWS account with Free Tier enabled
-- Terraform ≥ 1.5
-- Git ≥ 2.30
+- Terraform ≥ 1.5
+- Git ≥ 2.30
 - AWS CLI configured with the `builder` IAM role
-- Access to the **Sentinel‑fixwell** GitHub organization
+- Access to the **Sentinel-fixwell** GitHub organization
 
 ## Setup & Local Development
 ```bash
@@ -27,23 +25,23 @@ This repository contains the infrastructure‑as‑code, CI/CD pipelines, and do
 git clone https://github.com/Sentinel-fixwell/Devsecops-fixwell.git
 cd Devsecops-fixwell
 
-# 2️⃣ Create a feature branch for DSO‑01
-git checkout -b dso-01-clean
+# 2️⃣ Create a feature branch
+git checkout -b dso-<ticket-id>
 
 # 3️⃣ Initialise Terraform
 terraform init
 ```
 
-## Workflow (Ticket‑by‑Ticket Loop)
-1. **Pick a ticket** – ensure all “Needs” are merged.  
-2. **Three‑line plan** – post on the issue.  
-3. **Branch** – `git switch -c dso-01-<short‑name>`.  
-4. **Small, signed commits** – run `terraform fmt`, `terraform validate`, `terraform plan`.  
-5. **PR** – include threat, proof, blast radius; keep < 400 lines.  
-6. **CI gates** – All 4 workflows must pass: dso-01.yml → self-scan.yml → dependency-check.yml → code-scan.yml → PR comment with plan.  
-7. **30‑minute break‑it test** – teammate attempts to bypass a control; logs go in the PR.  
-8. **Merge** – squash‑merge after approvals.  
-9. **Verify** – run post‑merge checks (e.g., `aws cloudtrail validate`, `aws s3api head-bucket`).  
+## Workflow (Ticket-by-Ticket Loop)
+1. **Pick a ticket** – ensure all "Needs" are merged.
+2. **Three-line plan** – post on the issue.
+3. **Branch** – `git switch -c dso-<ticket-id>-<short-name>`.
+4. **Small, signed commits** – run `terraform fmt`, `terraform validate`, `terraform plan`.
+5. **PR** – include threat, proof, blast radius; keep < 400 lines.
+6. **CI gates** – All workflows must pass: dso-01.yml → self-scan.yml → dependency-check.yml → code-scan.yml → PR comment with plan.
+7. **30-minute break-it test** – teammate attempts to bypass a control; logs go in the PR.
+8. **Merge** – squash-merge after approvals.
+9. **Verify** – run post-merge checks (e.g., `aws cloudtrail validate`, `aws s3api head-bucket`).
 
 ## CI/CD Pipeline (GitHub Actions)
 
@@ -54,15 +52,15 @@ terraform init
 | `.github/workflows/dependency-check.yml` | dependency-scans | Checkov 3.4.14, Dependency-Check, Trivy Image |
 | `.github/workflows/code-scan.yml` | code-scans | Semgrep 1.146.0, CodeQL |
 
-**All actions are SHA-pinned for supply‑chain security.**  
-**All scanners emit SARIF reports to GitHub Code Scanning.**  
+**All actions are SHA-pinned for supply-chain security.**
+**All scanners emit SARIF reports to GitHub Code Scanning.**
 **Artifact retention: 7 days.**
 
 ---
 
 ### Job Details
 
-**`dso-01.yml` – Infrastructure Foundation (fail‑fast)**
+**`dso-01.yml` – Infrastructure Foundation (fail-fast)**
 - Terraform fmt → init → validate → plan
 - Gitleaks secret detection (runs first to fail fast on leaked credentials)
 
@@ -83,9 +81,27 @@ terraform init
 
 ---
 
+## DSO-02: OIDC AWS Authentication
+
+**Objective:** Replace static AWS credentials with GitHub Actions OIDC federation.
+
+### Components
+- **OIDC Provider:** `token.actions.githubusercontent.com` (ARN: `arn:aws:iam::610287663715:oidc-provider/token.actions.githubusercontent.com`)
+- **IAM Role:** `GitHubActions-DevsecopsFixwell`
+- **Trust Policy:** Immutable subject format (`repo:195695112@1482602789:ref:refs/heads/main`)
+- **Permissions Policy:** Least-privilege scoped to S3 bucket (`sentinel-fixwell-dso-02`) and CloudFormation stacks (`DSO-02-Stack`)
+
+### Files
+- `aws/trust-policy.json` – Trust relationship with OIDC provider
+- `aws/permissions-policy.json` – Least-privilege permissions
+- `iam_role.tf`, `aws_iam_policy.tf`, `aws_iam_role_policy_attachment.tf` – Terraform IaC
+- `DSO-02_Security_Report.md` – Security verification report
+
+---
+
 ## Security Scans
 
-| Scan Type | Tool | Version | SHA‑Pinned | Purpose |
+| Scan Type | Tool | Version | SHA-Pinned | Purpose |
 |-----------|------|---------|------------|---------|
 | Secrets | Gitleaks | 8.30.1 | ✅ Binary SHA | Detect leaked secrets |
 | IaC Policy | Checkov | 3.4.14 | ✅ Tag commit SHA | Terraform policy compliance |
@@ -98,16 +114,19 @@ terraform init
 | Cloud CIS | Prowler (optional) | – | – | AWS CIS benchmark audit |
 
 
-## Break‑It Test (30 min)
-A teammate is given 30 minutes to try to bypass a security control (e.g., attempt IDOR, inject a malicious payload). Findings are logged in the PR.
+## Break-It Test (30 min)
+A teammate is given 30 minutes to try to bypass a security control (e.g., attempt IDOR, inject a malicious payload). Findings are logged in the PR.
 
 ## Contributing
-- Fork the repo → create a branch → make signed commits → open a PR.  
-- At least **two** real reviews (not just “LGTM”).  
-- All CI checks must pass before merging.  
+- Fork the repo → create a branch → make signed commits → open a PR.
+- At least **two** real reviews (not just "LGTM").
+- All CI checks must pass before merging.
 
 ## License
 MIT License – see `LICENSE` file.
 
 ## Contact
 Maintainer: **Enofe** (GitHub: @enofei)
+
+*Last updated: 2026-12-04*
+*Owner: @enofei (Enofe)*
