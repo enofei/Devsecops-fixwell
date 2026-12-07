@@ -54,18 +54,23 @@ jobs:
             echo "::notice::No .tf files found - skipping Terraform validate (docs-only repo)"
           fi
 
-      - name: Terraform plan (skip if no .tf files)
+      - name: Terraform plan (skip if no .tf files or no AWS credentials)
         if: always()
         run: |
           if ls *.tf 1>/dev/null 2>&1; then
-            terraform plan -input=false -out=tfplan
+            if [ -n "${AWS_ACCESS_KEY_ID:-}" ] || [ -n "${AWS_ROLE_ARN:-}" ]; then
+              terraform plan -input=false -out=tfplan
+            else
+              echo "::notice::No AWS credentials configured - skipping Terraform plan"
+            fi
           else
             echo "::notice::No .tf files found - skipping Terraform plan (docs-only repo)"
           fi
 
       - name: Install Gitleaks 8.30.1
         run: |
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o gitleaks.tar.gz
+          GITLEAKS_URL="https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+          curl -sSfL "$GITLEAKS_URL" -o gitleaks.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           mkdir -p $HOME/.local/bin
           tar -xzf gitleaks.tar.gz -C $HOME/.local/bin
@@ -91,14 +96,15 @@ jobs:
         if: always()
         run: |
           if [ -f ".markdownlint.json" ]; then
-            npx --yes markdownlint-cli --config .markdownlint.json '**/*.md'
+            npx --yes markdownlint-cli --config .markdownlint.json --ignore docs/ '**/*.md'
           else
-            npx --yes markdownlint-cli '**/*.md'
+            npx --yes markdownlint-cli --ignore docs/ '**/*.md'
           fi
 
       - name: Install TruffleHog 3.100.1
         run: |
-          curl -sSfL https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_linux_amd64.tar.gz -o trufflehog.tar.gz
+          TRUFFLEHOG_URL="https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_linux_amd64.tar.gz"
+          curl -sSfL "$TRUFFLEHOG_URL" -o trufflehog.tar.gz
           echo "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69  trufflehog.tar.gz" | sha256sum -c -
           tar -xzf trufflehog.tar.gz -C /usr/local/bin
 

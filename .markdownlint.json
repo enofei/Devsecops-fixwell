@@ -1,12 +1,12 @@
 {
   "default": "alt",
-  "MD012": false,  // Disable MD012 (no multiple consecutive blank lines) for CI compatibility
-  "MD013": false,  // Disable MD013 (line length) for CI compatibility  
-  "MD022": false,  // Disable MD022 (blanks around headings) for CI compatibility
-  "MD029": false,  // Disable MD029 (ordered list item prefix) for CI compatibility
-  "MD031": false,  // Disable MD031 (blanks around fences) for CI compatibility
-  "MD032": false,  // Disable MD032 (blank line at end of file) for CI compatibility
-  "MD041": false,  // Disable MD041 (first line in file) for CI compatibility
-  "MD047": false,  // Disable MD047 (single trailing newline) for CI compatibility
-  "MD060": false   // Disable MD060 (table column style) for CI compatibility
+  "MD012": false,
+  "MD013": false,
+  "MD022": false,
+  "MD029": false,
+  "MD031": false,
+  "MD032": false,
+  "MD041": false,
+  "MD047": false,
+  "MD060": false
 }

@@ -85,13 +85,13 @@ terraform init
 
 **Objective:** Establish repository governance standards for the Fixwell project.
 
-### Components
+### DSO-01 Components
 - **Branch Protection:** Required reviews (≥ 1), required status checks, no force-pushes, no deletions
 - **CODEOWNERS:** Maps `@enofei` as code owner for all paths
 - **PR Template:** Enforces CI checklist, signed commits, ticket references
 - **Workflows:** Four SHA-pinned security scanning workflows
 
-### Files
+### DSO-01 Files
 - `.github/CODEOWNERS` – Code ownership mapping
 - `.github/pull_request_template.md` – PR checklist and standards
 - `.github/workflows/dso-01.yml` – Terraform lint/plan + Gitleaks
@@ -99,7 +99,7 @@ terraform init
 - `.github/workflows/dependency-check.yml` – Checkov + Dependency-Check + Trivy Image
 - `.github/workflows/code-scan.yml` – Semgrep + CodeQL
 
-### Acceptance Criteria
+### DSO-01 Acceptance Criteria
 - `main` branch protected with required reviews and status checks
 - `CODEOWNERS` correctly maps `@enofei` as code owner
 - PR template enforces CI workflows and signed commits
@@ -111,13 +111,13 @@ terraform init
 
 **Objective:** Replace static AWS credentials with GitHub Actions OIDC federation.
 
-### Components
+### DSO-02 Components
 - **OIDC Provider:** `token.actions.githubusercontent.com` (ARN: `arn:aws:iam::610287663715:oidc-provider/token.actions.githubusercontent.com`)
 - **IAM Role:** `GitHubActions-DevsecopsFixwell`
 - **Trust Policy:** Immutable subject format (`repo:195695112@1482602789:ref:refs/heads/main`)
 - **Permissions Policy:** Least-privilege scoped to S3 bucket (`sentinel-fixwell-dso-02`) and CloudFormation stacks (`DSO-02-Stack`)
 
-### Files
+### DSO-02 Files
 - `aws/trust-policy.json` – Trust relationship with OIDC provider
 - `aws/permissions-policy.json` – Least-privilege permissions
 - `iam_role.tf`, `aws_iam_policy.tf`, `aws_iam_role_policy_attachment.tf` – Terraform IaC
@@ -129,13 +129,13 @@ terraform init
 
 **Objective:** Create reusable GitHub Actions workflows that enforce DevSecOps standards across all Fixwell repositories.
 
-### Scope
+### DSO-03 Scope
 - Reusable workflow templates for security scanning
 - Standardized scanner configurations (Checkov, Semgrep, Trivy, etc.)
 - Shared SARIF upload and artifact retention policies
 - Centralized SHA-pinning management
 
-### Dependencies
+### DSO-03 Dependencies
 - Requires DSO-01 (workflow structure) and DSO-02 (OIDC for AWS scans)
 
 ---
@@ -144,14 +144,14 @@ terraform init
 
 **Objective:** Implement end-to-end Terraform CI/CD pipeline with policy gates.
 
-### Scope
+### DSO-04 Scope
 - Terraform plan/apply workflow with OIDC authentication
 - Policy-as-code gates (Checkov, OPA)
 - Drift detection and remediation
 - State file locking and encryption
 - Multi-environment deployment (dev/staging/prod)
 
-### Dependencies
+### DSO-04 Dependencies
 - Requires DSO-02 (OIDC role for AWS access)
 
 ---
