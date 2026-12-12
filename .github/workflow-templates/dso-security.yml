@@ -25,7 +25,8 @@ jobs:
   dso-security:
     name: DSO Security Scans
     uses: Sentinel-fixwell/Devsecops-fixwell/.github/workflows/dso-03-security.yml@main
-    secrets: inherit
+    secrets:
+      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
     with:
       # Optional: override enforcement for this repo
       # ALLOW_HIGH: false  # Set true to allow HIGH findings on main

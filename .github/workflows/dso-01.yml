@@ -115,13 +115,12 @@ jobs:
 
       # === SUPPLY CHAIN ===
       - name: Install Checkov 3.4.14
-        run: pip install --quiet checkov==3.4.14 && mkdir -p $HOME/.local/bin && cp /usr/local/bin/checkov $HOME/.local/bin/ && chmod +x $HOME/.local/bin/checkov
+        run: pip install --quiet --user checkov==3.4.14
 
       - name: Checkov scan
         if: always()
-        env:
-          PATH: $HOME/.local/bin:$PATH
         run: |
+          PATH=$(python3 -m site --user-base)/bin:$PATH
           if ls *.tf 1>/dev/null 2>&1; then
             checkov -d . --framework terraform --output sarif --output-file-path checkov.sarif
           else
