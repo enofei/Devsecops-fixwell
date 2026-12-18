@@ -1,8 +1,3 @@
-# cld/cloudtrail/root-activity.tf
-# CloudTrail data events for root account activity
-# Hardened: S3 Object Lock, KMS with key policy, CloudWatch metric filter + alarm, SNS
-# 2026 best practice: Object Lock COMPLIANCE mode, insight selectors, data events on root
-
 terraform {
   required_version = ">= 1.9.0"
   required_providers {
@@ -39,7 +34,6 @@ provider "aws" {
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 
-# --- KMS Key for CloudTrail (S3 + CloudWatch) ---
 resource "aws_kms_key" "cloudtrail" {
   description             = "KMS key for CloudTrail logs (S3 + CloudWatch)"
   deletion_window_in_days = 30
@@ -118,7 +112,8 @@ resource "aws_kms_alias" "cloudtrail" {
   target_key_id = aws_kms_key.cloudtrail.key_id
 }
 
-# --- S3 Bucket for CloudTrail Logs (Object Lock for Compliance) ---
+
+
 resource "aws_s3_bucket" "cloudtrail_logs" {
   bucket = "sentinel-cloudtrail-logs-${data.aws_caller_identity.current.account_id}"
 
@@ -204,14 +199,16 @@ resource "aws_s3_bucket_policy" "cloudtrail_logs" {
   })
 }
 
-# --- CloudWatch Log Group ---
+
+
 resource "aws_cloudwatch_log_group" "root_activity" {
   name              = "/aws/cloudtrail/root-activity"
   retention_in_days = 365
   kms_key_id        = aws_kms_key.cloudtrail.arn
 }
 
-# --- IAM Role for CloudTrail → CloudWatch ---
+
+
 resource "aws_iam_role" "cloudtrail_cloudwatch" {
   name = "CloudTrail_CloudWatchLogs_Role"
 
@@ -249,7 +246,8 @@ resource "aws_iam_role_policy" "cloudtrail_cloudwatch" {
   })
 }
 
-# --- CloudTrail for Root Activity ---
+
+
 resource "aws_cloudtrail" "root_activity" {
   name                          = "root-activity-trail"
   is_multi_region_trail         = true
@@ -270,8 +268,7 @@ resource "aws_cloudtrail" "root_activity" {
     }
   }
 
-  # 2026 best practice: Insight selectors for anomalous API call rate detection
-  insight_selector {
+    insight_selector {
     insight_type = "ApiCallRateInsight"
   }
 
@@ -284,7 +281,8 @@ resource "aws_cloudtrail" "root_activity" {
   }
 }
 
-# --- Metric Filter: Root Activity ---
+
+
 resource "aws_cloudwatch_metric_filter" "root_activity" {
   name           = "root-activity-metric"
   log_group_name = aws_cloudwatch_log_group.root_activity.name
@@ -297,7 +295,8 @@ resource "aws_cloudwatch_metric_filter" "root_activity" {
   }
 }
 
-# --- Alarm: Any Root Activity ---
+
+
 resource "aws_cloudwatch_metric_alarm" "root_activity" {
   alarm_name          = "root-activity-alarm"
   alarm_description   = "Alert on ANY root account API activity"
@@ -314,7 +313,8 @@ resource "aws_cloudwatch_metric_alarm" "root_activity" {
   insufficient_data_actions = []
 }
 
-# --- SNS Topic for Security Alerts ---
+
+
 resource "aws_sns_topic" "security_alerts" {
   name = "sentinel-security-alerts"
 
@@ -351,7 +351,6 @@ resource "aws_sns_topic_subscription" "security_chat" {
   endpoint  = var.security_webhook_url  # Slack/Teams webhook
 }
 
-# --- Variables ---
 variable "security_email" {
   description = "Email for security alerts"
   type        = string

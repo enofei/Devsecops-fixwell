@@ -1,8 +1,3 @@
-# cld/config/root-compliance.tf
-# AWS Config Rules for continuous root account compliance
-# Runs continuously, detects drift between Prowler scans
-# CIS AWS Foundations v4.0 — Root Account Controls 1.1–1.4 + hardware MFA
-
 terraform {
   required_version = ">= 1.9.0"
   required_providers {
@@ -38,7 +33,6 @@ provider "aws" {
 
 data "aws_caller_identity" "current" {}
 
-# --- AWS Config Configuration Recorder ---
 resource "aws_config_configuration_recorder" "main" {
   name     = "sentinel-config-recorder"
   role_arn = aws_iam_role.config.arn
@@ -149,7 +143,6 @@ resource "aws_iam_role_policy" "config" {
   })
 }
 
-# --- Config Rule: Root MFA Enabled (CIS 1.1) ---
 resource "aws_config_config_rule" "root_mfa_enabled" {
   name = "root-account-mfa-enabled"
   description = "Checks if root account has MFA enabled"
@@ -164,7 +157,6 @@ resource "aws_config_config_rule" "root_mfa_enabled" {
   }
 }
 
-# --- Config Rule: No Root Access Keys (CIS 1.2) ---
 resource "aws_config_config_rule" "root_access_key_check" {
   name = "root-account-access-key-check"
   description = "Checks if root account has any access keys"
@@ -179,7 +171,6 @@ resource "aws_config_config_rule" "root_access_key_check" {
   }
 }
 
-# --- Config Rule: MFA for Console Access (CIS 1.1/1.3) ---
 resource "aws_config_config_rule" "mfa_console_access" {
   name = "mfa-enabled-for-iam-console-access"
   description = "Checks if MFA is enabled for all IAM users with console access"
@@ -190,7 +181,6 @@ resource "aws_config_config_rule" "mfa_console_access" {
   }
 }
 
-# --- Config Rule: Hardware MFA for Root (CIS 1.3) ---
 resource "aws_config_config_rule" "root_hardware_mfa" {
   name = "root-account-hardware-mfa-enabled"
   description = "Checks if root account has hardware MFA enabled"
@@ -205,7 +195,6 @@ resource "aws_config_config_rule" "root_hardware_mfa" {
   }
 }
 
-# --- Config Rule: Alternate Contacts (CIS 1.4) ---
 resource "aws_config_config_rule" "alternate_contacts" {
   name = "account-alternate-contacts-configured"
   description = "Checks if alternate contacts are configured"

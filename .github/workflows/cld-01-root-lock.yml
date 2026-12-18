@@ -1,7 +1,4 @@
-# .github/workflows/cld-01-root-lock.yml
 # CLD-01 Root Lock Compliance Scan
-# Graduated enforcement: warn (dso/feature) → enforce-critical (main/release) → enforce-full (scheduled)
-# 2026 best practice: no secrets: inherit, explicit secret passing only
 
 name: CLD-01 Root Lock Compliance
 
@@ -31,7 +28,6 @@ permissions:
   security-events: write  # SARIF upload
 
 jobs:
-  # Determine enforcement level based on context
   determine-enforcement:
     name: Determine Enforcement Level
     runs-on: ubuntu-24.04
@@ -62,7 +58,6 @@ jobs:
           printf 'level=%s\n' "$LEVEL" >> "$GITHUB_OUTPUT"
           echo "Using enforcement level: $LEVEL"
 
-  # Main Prowler scan
   root-lock-scan:
     name: Root Lock Prowler Scan
     needs: determine-enforcement
@@ -77,7 +72,6 @@ jobs:
       aws-region: "us-east-1"
       enforcement-level: ${{ needs.determine-enforcement.outputs.level }}
 
-  # Gate: Fail PR if root checks don't pass (enforce-critical/full)
   compliance-gate:
     name: Compliance Gate
     needs: [root-lock-scan, determine-enforcement]
@@ -113,7 +107,7 @@ jobs:
               echo "::error::$CHECK = $STATUS (expected PASS)"
               FAILED=1
             else
-              echo "✅ $CHECK = PASS"
+              echo " $CHECK = PASS"
             fi
           done
 
@@ -122,10 +116,8 @@ jobs:
             exit 1
           fi
 
-          echo "✅ All CLD-01 root checks PASS"
+          echo " All CLD-01 root checks PASS"
 
-  # Integration with DSO-03 Policy Gate
-  # 2026 best practice: NO secrets: inherit — explicit secret passing only
   policy-gate:
     name: DSO-03 Policy Gate Integration
     needs: root-lock-scan
