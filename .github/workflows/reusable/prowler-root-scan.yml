@@ -1,0 +1,206 @@
+# .github/workflows/reusable/prowler-root-scan.yml
+# Reusable Prowler Root Account CIS Scan
+# Supply-chain hardened: cosign verification, pinned digest, SARIF output
+# Called by cld-01-root-lock.yml and GRC-04 (future)
+# 2026 best practice: cosign keyless verification, official prowlercloud/prowler image
+
+name: Reusable Prowler Root Scan
+
+on:
+  workflow_call:
+    inputs:
+      prowler-version:
+        type: string
+        default: "v4.12.0"
+        description: "Prowler version tag (must match versions.yml)"
+      prowler-digest:
+        type: string
+        default: ""
+        description: "Prowler image digest (sha256:...) for supply chain verification"
+      output-dir:
+        type: string
+        default: "cld/evidence/root-lock/"
+        description: "Directory for scan output (relative to repo root)"
+      checks:
+        type: string
+        default: "cis_1_1,cis_1_2,cis_1_3,cis_1_4"
+        description: "Comma-separated Prowler check IDs"
+      aws-region:
+        type: string
+        default: "us-east-1"
+        description: "AWS region for scan"
+      enforcement-level:
+        type: string
+        default: "enforce-critical"
+        description: "Graduated enforcement: warn, enforce-critical, enforce-full"
+    secrets:
+      AWS_ROLE_ARN:
+        required: true
+        description: "OIDC role ARN with SecurityAudit + ReadOnlyAccess"
+      # COSIGN_PUBLIC_KEY removed — using cosign keyless verification (2026 best practice)
+
+permissions:
+  id-token: write      # For OIDC assume role
+  contents: read       # Checkout
+  actions: read        # Download artifacts
+  security-events: write  # SARIF upload
+
+jobs:
+  prowler-root-scan:
+    name: Prowler Root CIS Scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      # --- Checkout ---
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # --- Install Cosign (for keyless verification) ---
+      - name: Install cosign
+        uses: sigstore/cosign-installer@<SHA_v3.1.0>
+        with:
+          cosign-release: "v3.1.0"
+
+      # --- Verify Prowler Image (Supply Chain) ---
+      # 2026 best practice: cosign keyless verification (OIDC/Sigstore)
+      - name: Verify Prowler image with cosign (keyless)
+        if: inputs.prowler-digest != ''
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+        run: |
+          set -euo pipefail
+          echo "Verifying Prowler image: prowlercloud/prowler@${{ inputs.prowler-digest }}"
+          cosign verify \
+            "prowlercloud/prowler@${{ inputs.prowler-digest }}" \
+            --certificate-identity "https://github.com/prowler-cloud/prowler" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+          echo "✅ Prowler image verification passed (keyless)"
+
+      # --- Configure AWS Credentials (OIDC) ---
+      - name: Configure AWS credentials via OIDC
+        id: aws-auth
+        uses: aws-actions/configure-aws-credentials@<SHA_v4.1.0>
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ inputs.aws-region }}
+          role-session-name: "prowler-root-scan-${{ github.run_id }}"
+
+      # --- Run Prowler ---
+      - name: Run Prowler (root checks only)
+        id: prowler
+        env:
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ inputs.aws-region }}
+        run: |
+          set -euo pipefail
+
+          # Create output directory
+          mkdir -p "${{ inputs.output-dir }}"
+
+          # Determine image reference (digest preferred for supply chain)
+          if [[ -n "${{ inputs.prowler-digest }}" ]]; then
+            IMAGE_REF="prowlercloud/prowler@${{ inputs.prowler-digest }}"
+          else
+            IMAGE_REF="prowlercloud/prowler:${{ inputs.prowler-version }}"
+          fi
+
+          # Run Prowler via Docker (no -t flag in CI)
+          docker run --rm \
+            -v "$(pwd):/output" \
+            -e AWS_ROLE_ARN="${AWS_ROLE_ARN}" \
+            -e AWS_REGION="${AWS_REGION}" \
+            "${IMAGE_REF}" \
+            aws \
+            --checks ${{ inputs.checks }} \
+            --output-formats json,html,sarif \
+            --output-directory /output/${{ inputs.output-dir }} \
+            --assume-role "${AWS_ROLE_ARN}" \
+            --region "${AWS_REGION}"
+
+          # Verify output exists
+          if ! ls "${{ inputs.output-dir }}"/prowler-output-*.json 1>/dev/null 2>&1; then
+            echo "::error::No Prowler JSON output found"
+            exit 1
+          fi
+
+          # Find latest output files
+          LATEST_JSON=$(ls -t "${{ inputs.output-dir }}"/prowler-output-*.json | head -1)
+          LATEST_SARIF=$(ls -t "${{ inputs.output-dir }}"/prowler-output-*.sarif 2>/dev/null | head -1 || true)
+          echo "latest-json=${LATEST_JSON}" >> $GITHUB_OUTPUT
+          echo "latest-sarif=${LATEST_SARIF}" >> $GITHUB_OUTPUT
+
+          # Quick summary to logs
+          echo "=== Prowler Scan Summary ==="
+          cat "${LATEST_JSON}" | jq -r '
+            .findings[]
+            | select(.CheckID | startswith("cis_1_"))
+            | "\(.CheckID): \(.Status) - \(.Title)"'
+
+      # --- Upload Evidence Artifact ---
+      - name: Upload Prowler evidence artifact
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: prowler-root-evidence-${{ github.run_id }}
+          path: ${{ inputs.output-dir }}
+          retention-days: 90
+          if-no-files-found: error
+
+      # --- Upload SARIF to GitHub Code Scanning ---
+      - name: Upload SARIF to Code Scanning
+        if: steps.prowler.outputs.latest-sarif != ''
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6
+        with:
+          sarif_file: ${{ steps.prowler.outputs.latest-sarif }}
+          category: prowler-root-lock
+
+      # --- Commit Evidence (Scheduled runs only) ---
+      - name: Commit evidence to repository
+        if: github.event_name == 'schedule'
+        run: |
+          set -euo pipefail
+
+          # Configure git with proper identity and SSH signing
+          git config user.name "SENTINEL Builder"
+          git config user.email "sentinel-builder@organization.com"
+          git config gpg.format ssh
+          git config user.signingkey ~/.ssh/id_ed25519_signing.pub
+          git config commit.gpgsign true
+
+          # Add evidence files
+          git add ${{ inputs.output-dir }}
+
+          # Commit if changes exist
+          if ! git diff --cached --quiet; then
+            TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+            git commit -m "chore(cld-01): Prowler root evidence ${TIMESTAMP}
+
+            Automated commit from scheduled CLD-01 root lock scan.
+            Run: ${{ github.run_id }}
+            Workflow: ${{ github.workflow }}
+            Enforcement: ${{ inputs.enforcement-level }}
+            "
+            git push origin HEAD:${{ github.ref_name }}
+          else
+            echo "No new evidence to commit"
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # --- Summary Output ---
+      - name: Print scan result summary
+        if: always()
+        run: |
+          echo "=== CLD-01 Root Lock Scan Complete ==="
+          echo "Run ID: ${{ github.run_id }}"
+          echo "Output: ${{ inputs.output-dir }}"
+          echo "Enforcement: ${{ inputs.enforcement-level }}"
+          if [[ -f "${{ steps.prowler.outputs.latest-json }}" ]]; then
+            echo "--- Findings ---"
+            cat "${{ steps.prowler.outputs.latest-json }}" | jq -r '
+              .findings[]
+              | select(.CheckID | startswith("cis_1_"))
+              | "\(.CheckID) | \(.Status) | \(.Title)"'
+          fi

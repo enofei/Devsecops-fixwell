@@ -1,0 +1,136 @@
+# .github/workflows/cld-01-root-lock.yml
+# CLD-01 Root Lock Compliance Scan
+# Graduated enforcement: warn (dso/feature) → enforce-critical (main/release) → enforce-full (scheduled)
+# 2026 best practice: no secrets: inherit, explicit secret passing only
+
+name: CLD-01 Root Lock Compliance
+
+on:
+  schedule:
+    # Weekly Monday 06:00 UTC — enforce-full, evidence committed automatically
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      enforcement-level:
+        type: choice
+        description: "Enforcement level"
+        options: [warn, enforce-critical, enforce-full]
+        default: "enforce-full"
+      force:
+        type: boolean
+        default: false
+        description: "Force run even if recent evidence exists"
+  pull_request:
+    branches: [main]
+    # Runs with enforce-critical on PR to main
+
+permissions:
+  id-token: write      # For OIDC assume role
+  contents: read       # Checkout
+  actions: read        # For reusable workflow
+  security-events: write  # SARIF upload
+
+jobs:
+  # Determine enforcement level based on context
+  determine-enforcement:
+    name: Determine Enforcement Level
+    runs-on: ubuntu-24.04
+    outputs:
+      level: ${{ steps.set-level.outputs.level }}
+    steps:
+      - name: Set enforcement level
+        id: set-level
+        run: |
+          LEVEL="${{ github.event.inputs.enforcement-level }}"
+          if [[ -z "$LEVEL" || "$LEVEL" == "null" ]]; then
+            # Auto-determine based on event and branch
+            if [[ "${{ github.event_name }}" == "schedule" ]]; then
+              LEVEL="enforce-full"
+            elif [[ "${{ github.event_name }}" == "pull_request" && "${{ github.base_ref }}" == "main" ]]; then
+              LEVEL="enforce-critical"
+            elif [[ "${{ github.ref }}" == "refs/heads/main" || "${{ github.ref }}" == refs/heads/release* ]]; then
+              LEVEL="enforce-critical"
+            else
+              LEVEL="warn"
+            fi
+          fi
+          echo "level=$LEVEL" >> $GITHUB_OUTPUT
+          echo "Using enforcement level: $LEVEL"
+
+  # Main Prowler scan
+  root-lock-scan:
+    name: Root Lock Prowler Scan
+    needs: determine-enforcement
+    uses: ./.github/workflows/reusable/prowler-root-scan.yml
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.CLD_PROWLER_ROLE_ARN }}
+    with:
+      prowler-version: "v4.12.0"
+      prowler-digest: ""  # TODO: populate from versions.yml after cosign verify (Prowler image digest)
+      output-dir: "cld/evidence/root-lock/"
+      checks: "cis_1_1,cis_1_2,cis_1_3,cis_1_4"
+      aws-region: "us-east-1"
+      enforcement-level: ${{ needs.determine-enforcement.outputs.level }}
+
+  # Gate: Fail PR if root checks don't pass (enforce-critical/full)
+  compliance-gate:
+    name: Compliance Gate
+    needs: [root-lock-scan, determine-enforcement]
+    runs-on: ubuntu-24.04
+    if: needs.determine-enforcement.outputs.level != 'warn'
+    steps:
+      - name: Download evidence
+        uses: actions/download-artifact@b14cf4c92620c250e1c074ab0a5800e37df86765
+        with:
+          name: prowler-root-evidence-${{ github.run_id }}
+          path: evidence
+
+      - name: Verify all root checks PASS
+        run: |
+          set -euo pipefail
+
+          JSON_FILE=$(ls evidence/prowler-output-*.json | head -1)
+
+          if [[ ! -f "$JSON_FILE" ]]; then
+            echo "::error::No Prowler output found"
+            exit 1
+          fi
+
+          echo "=== Verifying CLD-01 Root Checks (${{ needs.determine-enforcement.outputs.level }}) ==="
+
+          # Check each required check
+          FAILED=0
+          for CHECK in cis_1_1 cis_1_2 cis_1_3 cis_1_4; do
+            STATUS=$(cat "$JSON_FILE" | jq -r --arg c "$CHECK" '
+              .findings[] | select(.CheckID == $c) | .Status')
+
+            if [[ "$STATUS" != "PASS" ]]; then
+              echo "::error::$CHECK = $STATUS (expected PASS)"
+              FAILED=1
+            else
+              echo "✅ $CHECK = PASS"
+            fi
+          done
+
+          if [[ $FAILED -eq 1 ]]; then
+            echo "::error::One or more root checks FAILED — CLD-01 not compliant"
+            exit 1
+          fi
+
+          echo "✅ All CLD-01 root checks PASS"
+
+  # Integration with DSO-03 Policy Gate
+  # 2026 best practice: NO secrets: inherit — explicit secret passing only
+  policy-gate:
+    name: DSO-03 Policy Gate Integration
+    needs: root-lock-scan
+    uses: ./.github/workflows/reusable/policy-gate.yml
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.CLD_PROWLER_ROLE_ARN }}
+    with:
+      scan-results: ${{ toJson([needs.root-lock-scan.outputs.latest-sarif]) }}
+      policy-bundle: ".github/policies"
+      enforcement-level: ${{ needs.determine-enforcement.outputs.level }}
+      branch-context: ${{ github.base_ref || github.ref_name }}
+      pr-number: ${{ github.event.pull_request.number || '' }}
+      fail-on-violation: true

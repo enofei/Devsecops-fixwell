@@ -1,0 +1,38 @@
+# cld/prowler/config.yaml
+# Prowler configuration for CLD-01 root lock checks only
+# Runs weekly via CI, output committed as compliance evidence
+# CIS AWS Foundations v4.0 — Root Account Controls
+
+# Only run the 4 root-account CIS checks
+checks:
+  - cis_1_1   # Root MFA enabled
+  - cis_1_2   # No root access keys
+  - cis_1_3   # Hardware MFA enabled
+  - cis_1_4   # Alternate contacts configured
+
+# Output configuration
+output:
+  formats:
+    - json
+    - html
+    - sarif          # For DSO-03 policy gate integration
+  directory: "cld/evidence/root-lock/"
+
+# AWS configuration (uses OIDC role from DSO-02)
+aws:
+  region: "us-east-1"
+  # Role ARN passed via environment variable AWS_ROLE_ARN
+  # Assumed by prowler via --assume-role
+
+# Reporting
+report:
+  title: "CLD-01 Root Lock Compliance Scan"
+  subtitle: "CIS AWS Foundations v4.0 — Root Account Checks"
+  include_passed: true
+  include_failed: true
+  include_manual: true
+
+# Compliance
+compliance:
+  framework: "cis_aws_foundations_v4"
+  version: "4.0"

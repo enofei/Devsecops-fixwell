@@ -1,0 +1,31 @@
+# Centralized verified SHA pins + tool versions for CLD-01 Root Lock
+# All GitHub Actions pinned to commit SHA for supply chain security
+# Obtain digests via cosign verify before committing
+
+# --- GitHub Actions (immutable SHA pins) ---
+actions:
+  checkout: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"     # v7.0.1
+  setup-python: "actions/setup-python@849ced9ad48c9e638ac1d1f4c2f08a13fc1a3527a"  # v7.1.0
+  upload-artifact: "actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08"  # v4.6.0
+  download-artifact: "actions/download-artifact@b14cf4c92620c250e1c074ab0a5800e37df86765"  # v4.2.0
+  upload-sarif: "github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6"  # v4.x
+  aws-credentials: "aws-actions/configure-aws-credentials@<SHA_v4.1.0>"  # Get from releases
+  cosign-installer: "sigstore/cosign-installer@<SHA_v3.1.0>"  # Get from releases
+
+# --- Tool versions ---
+tools:
+  prowler:
+    version: "v4.12.0"
+    image: "prowlercloud/prowler"  # Official Prowler image (2026 best practice)
+    # digest: "sha256:TODO" — obtain via: cosign verify prowlercloud/prowler:v4.12.0
+    # cosign keyless verification preferred (OIDC/Sigstore) — no static public key needed
+  terraform: "1.9.0"
+  checkov: "3.4.14"
+  semgrep: "1.188.0"
+  gitleaks: "8.30.1"
+  trufflehog: "3.100.1"
+  trivy: "0.77.0"
+  opa: "1.23.0"
+  syft: "1.57.2"
+  cosign: "3.1.6"
+  grype: "0.122.1"

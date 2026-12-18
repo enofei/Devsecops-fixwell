@@ -1,0 +1,14 @@
+# cld/prowler/.prowlerignore
+# Exceptions for CLD-01 root lock scan
+# Each exception MUST have a documented justification and expiry date
+# Format: check_id | reason | approved_by | expires | ticket
+
+# No exceptions initially — all 4 root checks must pass
+# Add entries here only after security review approval
+
+# Example format (when needed):
+# - check_id: "cis_1_3"
+#   reason: "Hardware MFA procurement in progress; TOTP MFA active per cis_1_1"
+#   approved_by: "@Enofe"
+#   expires: "2026-03-31"
+#   ticket: "CLD-01-HW-MFA"

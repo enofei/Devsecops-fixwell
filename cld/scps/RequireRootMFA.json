@@ -1,0 +1,21 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RequireRootMFAForConsole",
+      "Effect": "Deny",
+      "Action": [
+        "signin:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "BoolIfExists": {
+          "aws:MultiFactorAuthPresent": "false"
+        },
+        "StringEquals": {
+          "aws:PrincipalType": "Root"
+        }
+      }
+    }
+  ]
+}
