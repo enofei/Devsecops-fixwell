@@ -56,7 +56,7 @@ jobs:
 
       # --- Install Cosign (for keyless verification) ---
       - name: Install cosign
-        uses: sigstore/cosign-installer@<SHA_v3.1.0>
+        uses: sigstore/cosign-installer@56b2de7bce93c50b5f293204e9d1d0c1a164fe22
         with:
           cosign-release: "v3.1.0"
 
@@ -78,7 +78,7 @@ jobs:
       # --- Configure AWS Credentials (OIDC) ---
       - name: Configure AWS credentials via OIDC
         id: aws-auth
-        uses: aws-actions/configure-aws-credentials@<SHA_v4.1.0>
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ inputs.aws-region }}

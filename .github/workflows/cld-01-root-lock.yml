@@ -118,16 +118,8 @@ jobs:
 
           echo " All CLD-01 root checks PASS"
 
-  policy-gate:
-    name: DSO-03 Policy Gate Integration
-    needs: root-lock-scan
-    uses: ./.github/workflows/reusable/policy-gate.yml
-    secrets:
-      AWS_ROLE_ARN: ${{ secrets.CLD_PROWLER_ROLE_ARN }}
-    with:
-      scan-results: ${{ toJson([needs.root-lock-scan.outputs.latest-sarif]) }}
-      policy-bundle: ".github/policies"
-      enforcement-level: ${{ needs.determine-enforcement.outputs.level }}
-      branch-context: ${{ github.base_ref || github.ref_name }}
-      pr-number: ${{ github.event.pull_request.number || '' }}
-      fail-on-violation: true
+  # DSO-03 Policy Gate Integration (future)
+  # policy-gate.yml reusable workflow lives on dso-03-reusable-workflows branch,
+  # not yet merged to main. CLD-01 is isolated per Option A.
+  # Enable this job once DSO-03 merges to main and
+  # .github/workflows/reusable/policy-gate.yml exists on this branch.
