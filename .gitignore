@@ -5,3 +5,4 @@ docs/*.md
 hello.py
 index.js
 pr-body.md
+.terraform/

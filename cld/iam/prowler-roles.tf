@@ -23,7 +23,6 @@ data "aws_partition" "current" {}
 # --- OIDC Provider (from DSO-02 trust policy) ---
 data "aws_iam_openid_connect_provider" "github" {
   url = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
 }
 
 # --- Secrets Manager: Store CLD_PROWLER_ROLE_ARN ---
