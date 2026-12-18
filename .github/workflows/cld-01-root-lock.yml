@@ -63,7 +63,8 @@ jobs:
     needs: determine-enforcement
     uses: ./.github/workflows/reusable/prowler-root-scan.yml
     secrets:
-      AWS_ROLE_ARN: ${{ secrets.CLD_PROWLER_ROLE_ARN }}
+      BOOTSTRAP_ROLE_ARN: ${{ secrets.CLD_PROWLER_BOOTSTRAP_ROLE_ARN }}
+      SECRETS_MANAGER_SECRET_ARN: ${{ secrets.CLD_PROWLER_SM_SECRET_ARN }}
     with:
       prowler-version: "v4.12.0"
       prowler-digest: ""  # TODO: populate from versions.yml after cosign verify (Prowler image digest)

@@ -30,10 +30,12 @@ on:
         default: "enforce-critical"
         description: "Graduated enforcement: warn, enforce-critical, enforce-full"
     secrets:
-      AWS_ROLE_ARN:
+      BOOTSTRAP_ROLE_ARN:
         required: true
-        description: "OIDC role ARN with SecurityAudit + ReadOnlyAccess"
-      # COSIGN_PUBLIC_KEY removed — using cosign keyless verification (2026 best practice)
+        description: "OIDC bootstrap role ARN (reads scanner role ARN from Secrets Manager)"
+      SECRETS_MANAGER_SECRET_ARN:
+        required: true
+        description: "ARN of Secrets Manager secret holding CLD_PROWLER_ROLE_ARN"
 
 permissions:
   id-token: write      # For OIDC assume role
@@ -75,20 +77,41 @@ jobs:
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
           echo " Prowler image verification passed (keyless)"
 
-      # --- Configure AWS Credentials (OIDC) ---
-      - name: Configure AWS credentials via OIDC
-        id: aws-auth
+      # --- Step 1: Configure AWS credentials via OIDC (bootstrap role) ---
+      - name: Configure AWS credentials via OIDC (bootstrap)
+        id: aws-auth-bootstrap
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ secrets.BOOTSTRAP_ROLE_ARN }}
           aws-region: ${{ inputs.aws-region }}
-          role-session-name: "prowler-root-scan-${{ github.run_id }}"
+          role-session-name: "prowler-bootstrap-${{ github.run_id }}"
+
+      # --- Step 2: Read scanner role ARN from Secrets Manager ---
+      - name: Retrieve Prowler scanner role ARN from Secrets Manager
+        id: get-scanner-role
+        run: |
+          set -euo pipefail
+
+          SCANNER_ROLE_ARN=$(aws secretsmanager get-secret-value \
+            --secret-id "${{ secrets.SECRETS_MANAGER_SECRET_ARN }}" \
+            --query SecretString \
+            --output text)
+
+          echo "scanner-role-arn=$SCANNER_ROLE_ARN" >> "$GITHUB_OUTPUT"
+
+      # --- Step 3: Configure AWS credentials via OIDC (scanner role) ---
+      - name: Configure AWS credentials via OIDC (scanner)
+        id: aws-auth-scanner
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: ${{ steps.get-scanner-role.outputs.scanner-role-arn }}
+          aws-region: ${{ inputs.aws-region }}
+          role-session-name: "prowler-scan-${{ github.run_id }}"
 
       # --- Run Prowler ---
       - name: Run Prowler (root checks only)
         id: prowler
         env:
-          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
           AWS_REGION: ${{ inputs.aws-region }}
           PROWLER_OUTPUT_DIR: ${{ inputs.output-dir }}
           PROWLER_DIGEST: ${{ inputs.prowler-digest }}
@@ -110,14 +133,12 @@ jobs:
           # Run Prowler via Docker (no -t flag in CI)
           docker run --rm \
             -v "$(pwd):/output" \
-            -e AWS_ROLE_ARN="$AWS_ROLE_ARN" \
             -e AWS_REGION="$AWS_REGION" \
             "$IMAGE_REF" \
             aws \
             --checks "$PROWLER_CHECKS" \
             --output-formats json,html,sarif \
             --output-directory "/output/$PROWLER_OUTPUT_DIR" \
-            --assume-role "$AWS_ROLE_ARN" \
             --region "$AWS_REGION"
 
           # Verify output exists
