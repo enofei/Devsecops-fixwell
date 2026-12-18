@@ -6,3 +6,5 @@ hello.py
 index.js
 pr-body.md
 .terraform/
+terraform.tfstate
+terraform.tfstate.backup
