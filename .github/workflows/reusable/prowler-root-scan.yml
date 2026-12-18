@@ -94,47 +94,53 @@ jobs:
         env:
           AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
           AWS_REGION: ${{ inputs.aws-region }}
+          PROWLER_OUTPUT_DIR: ${{ inputs.output-dir }}
+          PROWLER_DIGEST: ${{ inputs.prowler-digest }}
+          PROWLER_VERSION: ${{ inputs.prowler-version }}
+          PROWLER_CHECKS: ${{ inputs.checks }}
         run: |
           set -euo pipefail
 
           # Create output directory
-          mkdir -p "${{ inputs.output-dir }}"
+          mkdir -p "$PROWLER_OUTPUT_DIR"
 
           # Determine image reference (digest preferred for supply chain)
-          if [[ -n "${{ inputs.prowler-digest }}" ]]; then
-            IMAGE_REF="prowlercloud/prowler@${{ inputs.prowler-digest }}"
+          if [[ -n "$PROWLER_DIGEST" ]]; then
+            IMAGE_REF="prowlercloud/prowler@$PROWLER_DIGEST"
           else
-            IMAGE_REF="prowlercloud/prowler:${{ inputs.prowler-version }}"
+            IMAGE_REF="prowlercloud/prowler:$PROWLER_VERSION"
           fi
 
           # Run Prowler via Docker (no -t flag in CI)
           docker run --rm \
             -v "$(pwd):/output" \
-            -e AWS_ROLE_ARN="${AWS_ROLE_ARN}" \
-            -e AWS_REGION="${AWS_REGION}" \
-            "${IMAGE_REF}" \
+            -e AWS_ROLE_ARN="$AWS_ROLE_ARN" \
+            -e AWS_REGION="$AWS_REGION" \
+            "$IMAGE_REF" \
             aws \
-            --checks ${{ inputs.checks }} \
+            --checks "$PROWLER_CHECKS" \
             --output-formats json,html,sarif \
-            --output-directory /output/${{ inputs.output-dir }} \
-            --assume-role "${AWS_ROLE_ARN}" \
-            --region "${AWS_REGION}"
+            --output-directory "/output/$PROWLER_OUTPUT_DIR" \
+            --assume-role "$AWS_ROLE_ARN" \
+            --region "$AWS_REGION"
 
           # Verify output exists
-          if ! ls "${{ inputs.output-dir }}"/prowler-output-*.json 1>/dev/null 2>&1; then
+          if ! ls "$PROWLER_OUTPUT_DIR"/prowler-output-*.json 1>/dev/null 2>&1; then
             echo "::error::No Prowler JSON output found"
             exit 1
           fi
 
-          # Find latest output files
-          LATEST_JSON=$(ls -t "${{ inputs.output-dir }}"/prowler-output-*.json | head -1)
-          LATEST_SARIF=$(ls -t "${{ inputs.output-dir }}"/prowler-output-*.sarif 2>/dev/null | head -1 || true)
-          echo "latest-json=${LATEST_JSON}" >> $GITHUB_OUTPUT
-          echo "latest-sarif=${LATEST_SARIF}" >> $GITHUB_OUTPUT
+          # Find latest output files (null-delimited for safety)
+          LATEST_JSON=$(ls -t "$PROWLER_OUTPUT_DIR"/prowler-output-*.json | head -1)
+          LATEST_SARIF=$(ls -t "$PROWLER_OUTPUT_DIR"/prowler-output-*.sarif 2>/dev/null | head -1 || true)
+
+          # GITHUB_OUTPUT injection protection: write only safe key=value (no newlines)
+          printf 'latest-json=%s\n' "$LATEST_JSON" >> "$GITHUB_OUTPUT"
+          printf 'latest-sarif=%s\n' "$LATEST_SARIF" >> "$GITHUB_OUTPUT"
 
           # Quick summary to logs
           echo "=== Prowler Scan Summary ==="
-          cat "${LATEST_JSON}" | jq -r '
+          cat "$LATEST_JSON" | jq -r '
             .findings[]
             | select(.CheckID | startswith("cis_1_"))
             | "\(.CheckID): \(.Status) - \(.Title)"'
@@ -159,6 +165,8 @@ jobs:
       # --- Commit Evidence (Scheduled runs only) ---
       - name: Commit evidence to repository
         if: github.event_name == 'schedule'
+        env:
+          PROWLER_OUTPUT_DIR: ${{ inputs.output-dir }}
         run: |
           set -euo pipefail
 
@@ -170,24 +178,28 @@ jobs:
           git config commit.gpgsign true
 
           # Add evidence files
-          git add ${{ inputs.output-dir }}
+          git add "$PROWLER_OUTPUT_DIR"
 
           # Commit if changes exist
           if ! git diff --cached --quiet; then
             TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-            git commit -m "chore(cld-01): Prowler root evidence ${TIMESTAMP}
-
-            Automated commit from scheduled CLD-01 root lock scan.
-            Run: ${{ github.run_id }}
-            Workflow: ${{ github.workflow }}
-            Enforcement: ${{ inputs.enforcement-level }}
-            "
-            git push origin HEAD:${{ github.ref_name }}
+            GIT_AUTHOR_NAME="SENTINEL Builder" GIT_AUTHOR_EMAIL="sentinel-builder@organization.com" \
+            GIT_COMMITTER_NAME="SENTINEL Builder" GIT_COMMITTER_EMAIL="sentinel-builder@organization.com" \
+            git commit -m "chore(cld-01): Prowler root evidence ${TIMESTAMP}" \
+              -m "Automated commit from scheduled CLD-01 root lock scan." \
+              -m "Run: ${GITHUB_RUN_ID}" \
+              -m "Workflow: ${GITHUB_WORKFLOW}" \
+              -m "Enforcement: ${ENFORCEMENT_LEVEL}"
+            git push origin HEAD:${GITHUB_REF_NAME}
           else
             echo "No new evidence to commit"
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          ENFORCEMENT_LEVEL: ${{ inputs.enforcement-level }}
 
       # --- Summary Output ---
       - name: Print scan result summary

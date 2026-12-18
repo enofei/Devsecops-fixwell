@@ -40,21 +40,26 @@ jobs:
     steps:
       - name: Set enforcement level
         id: set-level
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          GITHUB_REF: ${{ github.ref }}
+          ENFORCEMENT_INPUT: ${{ github.event.inputs.enforcement-level }}
         run: |
-          LEVEL="${{ github.event.inputs.enforcement-level }}"
+          LEVEL="$ENFORCEMENT_INPUT"
           if [[ -z "$LEVEL" || "$LEVEL" == "null" ]]; then
             # Auto-determine based on event and branch
-            if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            if [[ "$EVENT_NAME" == "schedule" ]]; then
               LEVEL="enforce-full"
-            elif [[ "${{ github.event_name }}" == "pull_request" && "${{ github.base_ref }}" == "main" ]]; then
+            elif [[ "$EVENT_NAME" == "pull_request" && "$BASE_REF" == "main" ]]; then
               LEVEL="enforce-critical"
-            elif [[ "${{ github.ref }}" == "refs/heads/main" || "${{ github.ref }}" == refs/heads/release* ]]; then
+            elif [[ "$GITHUB_REF" == "refs/heads/main" || "$GITHUB_REF" == refs/heads/release* ]]; then
               LEVEL="enforce-critical"
             else
               LEVEL="warn"
             fi
           fi
-          echo "level=$LEVEL" >> $GITHUB_OUTPUT
+          printf 'level=%s\n' "$LEVEL" >> "$GITHUB_OUTPUT"
           echo "Using enforcement level: $LEVEL"
 
   # Main Prowler scan

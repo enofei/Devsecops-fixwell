@@ -13,6 +13,15 @@ terraform {
   }
 }
 
+variable "environment" {
+  description = "Deployment environment (dev, staging, prod)"
+  type        = string
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "Environment must be one of: dev, staging, prod."
+  }
+}
+
 provider "aws" {
   region = "us-east-1"
   default_tags {
@@ -21,7 +30,7 @@ provider "aws" {
       Track       = "CLD"
       Ticket      = "CLD-01"
       Owner       = "Builder"
-      Environment = "prod"
+      Environment = var.environment
       ManagedBy   = "terraform"
     }
   }
@@ -42,13 +51,25 @@ resource "aws_kms_key" "cloudtrail" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "AllowRootAccountFullAccess"
+        Sid    = "AllowRootAccountRequiredActions"
         Effect = "Allow"
         Principal = {
           AWS = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root"
         }
-        Action = "kms:*"
+        Action = [
+          "kms:DescribeKey",
+          "kms:GetKeyPolicy",
+          "kms:PutKeyPolicy",
+          "kms:CreateGrant",
+          "kms:ListGrants",
+          "kms:RevokeGrant"
+        ]
         Resource = "*"
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "kms.${data.aws_partition.current.region}.amazonaws.com"
+          }
+        }
       },
       {
         Sid    = "AllowCloudTrailService"

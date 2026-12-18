@@ -13,6 +13,15 @@ terraform {
   }
 }
 
+variable "environment" {
+  description = "Deployment environment (dev, staging, prod)"
+  type        = string
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "Environment must be one of: dev, staging, prod."
+  }
+}
+
 provider "aws" {
   region = "us-east-1"
   default_tags {
@@ -21,7 +30,7 @@ provider "aws" {
       Track       = "CLD"
       Ticket      = "CLD-01"
       Owner       = "Builder"
-      Environment = "prod"
+      Environment = var.environment
       ManagedBy   = "terraform"
     }
   }
